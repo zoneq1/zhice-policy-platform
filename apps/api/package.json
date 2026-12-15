@@ -1,0 +1,42 @@
+{
+  "name": "@zhice/api",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "nest build",
+    "start:dev": "nest start --watch",
+    "start:prod": "node dist/main.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint \"src/**/*.ts\" \"test/**/*.ts\"",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@nestjs/common": "11.2.15",
+    "@nestjs/core": "11.2.15",
+    "@nestjs/jwt": "11.0.2",
+    "@nestjs/platform-express": "11.2.15",
+    "bcryptjs": "3.0.3",
+    "class-transformer": "0.5.1",
+    "class-validator": "0.14.4",
+    "dotenv": "17.4.2",
+    "helmet": "8.3.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "tslib": "2.8.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@nestjs/cli": "11.0.24",
+    "@nestjs/testing": "11.2.15",
+    "@types/express": "^5.0.4",
+    "@types/node": "^24.10.0",
+    "@types/supertest": "^6.0.3",
+    "eslint": "9.39.5",
+    "globals": "16.5.0",
+    "supertest": "7.3.2",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.77.0",
+    "vitest": "3.2.7"
+  }
+}

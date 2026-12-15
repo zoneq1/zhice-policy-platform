@@ -1,0 +1,18 @@
+{
+  "name": "zhice-policy-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "知策：面向高校制度知识的可溯源智能问答平台",
+  "packageManager": "pnpm@11.28.5",
+  "scripts": {
+    "dev": "concurrently -k -n API,WEB -c green,cyan \"pnpm --filter @zhice/api start:dev\" \"pnpm --filter @zhice/web dev\"",
+    "build": "pnpm --filter @zhice/api build && pnpm --filter @zhice/web build",
+    "start:all": "concurrently -k -n API,WEB -c green,cyan \"pnpm --filter @zhice/api start:prod\" \"pnpm --filter @zhice/web preview --host 127.0.0.1 --port 4173\"",
+    "test": "pnpm --filter @zhice/api test",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.0"
+  }
+}
