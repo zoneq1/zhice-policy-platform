@@ -1,0 +1,615 @@
+# 设计模式1.pptx (78 slides)
+
+## Slide 1
+设计模式
+<number>
+Factory Method（教材7.4.1）
+Abstract Factory
+Singleton
+Composite
+Proxy
+Iterator
+Observer
+
+## Slide 2
+创建型模式
+关注点： 怎样创建对象
+ 特点： 将对象的创建与使用分离
+ 意义：降低系统的耦合度，使用者不需要关注对象的创建细节，对象的创建由相关的“工厂”来完成。
+
+## Slide 3
+<number>
+Pizza实例
+pizza店售卖多种类型的pizza
+
+ 每种pizza从订购order开始，都要经过准备prepare、烘烤bake、切片cut和装箱box 四个流程
+
+ 不同类型的pizza,各个流程的具体操作不同
+
+## Slide 4
+<number>
+初步考虑到的面向对象设计
+<number>
+
+## Slide 5
+<number>
+初步考虑到的设计代码（1）
+public class MainTest {
+	public static void main(String[] args) {
+		IPizza pizza = orderPizza(null);
+		if(pizza != null){
+			pizza.prepare();
+			pizza.bake();
+			pizza.cut();
+			pizza.box();
+		}
+	}
+
+## Slide 6
+<number>
+初步考虑到的设计代码（2）
+private static IPizza orderPizza(String type){
+		if(type == null){
+			System.out.println("What kind of pizza do you want?");
+			return null;
+		}
+		IPizza pizza = null;
+		if(type.equals("cheese")){
+			pizza = new PizzaCheese();
+		}else if(type.equals("fruit")){
+			pizza = new PizzaFruit();
+		}else if(type.equals("banana")){
+			pizza = new PizzaBanana();
+		}
+		return pizza;
+	}
+}
+根据披萨的类型，实例化正确的具体类，然后将其赋值给pizza实例变量。这里的任何披萨都实现Pizza接口。
+[备注] 减少耦合并不是大道理，而是很实用的道理。
+假如你在100个地方调用了new,则你有100个地方要改。
+
+如果你使用工厂类，只改一个地方。
+
+## Slide 7
+<number>
+初步考虑到的设计代码（3）
+
+## Slide 8
+<number>
+初步考虑到的设计代码（4）
+public class PizzaCheese implements IPizza{
+
+	public void prepare() {
+		System.out.println("PizzaCheese prepare");
+	}
+	public void bake() {
+		System.out.println("PizzaCheese bake");
+	}
+	public void cut() {
+		System.out.println("PizzaCheese cut");
+	}
+	public void box() {
+		System.out.println("PizzaCheese box");
+	}
+
+}
+
+## Slide 9
+<number>
+初步考虑到的设计缺点
+访问类（客户）需要orderPizza,而目前orderPizza包含创建pizza
+
+增加新类型pizza或去除一种卖的不好的pizza，上述创建pizza对象的部分就要一改再改。
+
+这里就是变化的部分，我们要做的，就是分离变化的部分----该使用封装了。
+[备注] 初始化使用new经常会带来一些耦合的问题
+那么“new”有什么不对劲呢？
+  其实，new没有问题，有问题的是“改变”。则可以用设计原则“找出会变化的部分，把他们从不变的部分分离出来”。
+ （即：将实例化具体类的方法抽离，或者封装起来，使他们不会干扰其他部分。）
+
+## Slide 10
+<number>
+简单工厂模式
+1. 将创建对象的代码移到另一个对象中，这个对象的专职就是创建pizza对象
+  2. 这个专职对象即“工厂”- SimplePizzaFactory
+  3. 此时，客户orderPizza就不再需要知道各种类型的pizza是怎么来的，只管得到一个所需类型的pizza
+--即封装创建对象的代码
+
+## Slide 11
+<number>
+简单工厂模式
+这是工厂的客户。通过SimplePizzaFactory取得披萨的实例
+这个创建方法通常声明为静态。
+<number>
+[备注] 静态方法是使用公共内存空间的，就是说所有对象都可以直接引用，不需要创建对象再使用该方法。
+直接用 类.方法或者属性就可以使用该方法或属性。
+
+## Slide 12
+<number>
+简单工厂模式
+<number>
+这是工厂的产品。
+这是工厂的具体产品。
+
+## Slide 13
+<number>
+简单工厂模式代码（1）
+public class SimplePizzaFactory {
+	public static IPizza createPizza(String type){
+		if(type == null){
+			System.out.println("What kind of pizza do you want?");
+			return null;
+		}
+		IPizza pizza = null;
+		if(type.equals("cheese")){
+			pizza = new PizzaCheese();
+		}else if(type.equals("fruit")){
+			pizza = new PizzaFruit();
+		}else if(type.equals("banana")){
+			pizza = new PizzaBanana();
+		}
+		return pizza;
+	}
+}
+
+## Slide 14
+<number>
+简单工厂模式代码（2）
+//客户预订披萨
+class PizzaShop{
+	public IPizza orderPizza(String type){
+		//利用工厂创建pizza
+		IPizza pizza = SimplePizzaFactory.createPizza(type);
+		return pizza;
+	}
+
+}
+[备注] static
+
+## Slide 15
+<number>
+简单工厂模式代码（3）
+//测试类
+public class MainTest {
+	public static void main(String[] args) {
+
+		//利用工厂创建pizza
+		IPizza pizza = PizzaShop.orderPizza("banana");
+
+		if(pizza != null){
+			pizza.prepare();
+			pizza.bake();
+			pizza.cut();
+			pizza.box();
+		}
+	}
+}
+
+## Slide 16
+<number>
+简单工厂模式优点
+当有很多很多“客户”时，他们都利用该“工厂”创建指定类型的pizza，如果pizza本身种类等发生任何改变，每个“客户”都不用修改代码，只需“工厂”修改即可。
+   
+Tips: 简单工厂其实并不是一个设计模式，而是一种编程习惯。
+简单工厂方法常用为static。
+[备注] 即：将实例化具体类的方法抽离，或者封装起来，使他们不会干扰其他部分。
+
+## Slide 17
+<number>
+简单工厂模式缺点
+由于简单工厂类集中了所有实例的创建逻辑，它所能创建的类只能是事先考虑到的，如果需要添加新的类，则就需要改变工厂类了。
+
+当系统中的具体产品类不断增多时候，可能会出现要求工厂类根据不同条件创建不同实例的需求。这种对条件的判断和对具体产品类型的判断交错在一起，对系统的维护和扩展非常不利；
+
+这些缺点在工厂方法模式中得到了一定的克服。
+
+## Slide 18
+练习1. 简单工厂
+使用简单工厂设计一个可以创建不同几何形状（Shape）的绘图工具，如可创建圆形（Circle）、矩形（Rectangle）、三角形（Triangle）对象，每个几何图形均具有绘制draw( )和擦除erase( )两个方法。
+<number>
+
+## Slide 19
+<number>
+工厂方法模式
+现有不同区域的披萨店想要做不同口味的披萨，简单工厂就不适用了。  
+      -- 对条件的判断和对具体产品类型的判断交错在一起
+
+解决方案：
+
+设计一个pizzaShop抽象类供客户使用，其同时负责接收订单和创建对象
+1. orderPizza   是一个具体方法
+2. createPizza  是一个抽象方法，由pizzaShop的子类做决定创建具体的对象。
+
+## Slide 20
+<number>
+工厂方法模式
+<number>
+产品类
+创建者（Creator）类
+
+## Slide 21
+<number>
+允许子类作决定
+所有加盟店对于订单的处理都能够一致：orderPizza()
+
+各个区域披萨店之间的差异在于他们制作披萨的风味，要求createPizza()能够应对这些变化来负责创建正确种类的披萨，即让PizzaShop的各个子类负责定义自己的createPizza()方法
+
+## Slide 22
+<number>
+工厂方法模式代码（1）
+public abstract class PizzaShop {
+	
+	public final IPizza orderPizza(String type){
+		
+		IPizza pizza = createPizza(type);
+		
+		if(pizza != null){
+			pizza.prepare();
+			pizza.bake();
+			pizza.cut();
+			pizza.box();
+		}
+		return pizza;
+	}
+	// 抽象的“工厂方法”
+	protected abstract IPizza createPizza(String type);
+}
+[备注] 注：超类的orderPizza()方法并不知道正在创建的是哪一种，只知道这个披萨可以被准备、烘烤、切片、装盒
+现在实例化披萨的责任被移到一个方法中，此方法就如同一个“工厂”
+
+## Slide 23
+<number>
+工厂方法模式代码（2）
+public class BeijingPizzaShop extends PizzaShop{
+		protected IPizza createPizza(String type) {
+		if(type == null){
+			System.out.println("BeijingPizzaShop：What kind of pizza do you want?");
+			return null;
+		}
+		IPizza pizza = null;
+		if(type.equals("cheese")){
+			pizza = new BeijingPizzaCheese();
+		}else if(type.equals("fruit")){
+			pizza = new BeijingPizzaFruit();
+		}else if(type.equals("banana")){
+			pizza = new BeijingPizzaBanana();
+		}
+		return pizza;
+	}
+}
+[备注] PizzaShop的子类在createPizza()方法中，处理对象的实例化
+
+## Slide 24
+<number>
+工厂方法模式代码（3）
+//测试类
+public class MainTest {
+	public static void main(String[] args) {
+
+               PizzaShop shop = new BeijingPizzaShop( );
+		IPizza pizza =  shop.orderPizza("banana");
+
+		if(pizza != null){
+			pizza.prepare();
+			pizza.bake();
+			pizza.cut();
+			pizza.box();
+		}
+	}
+}
+[备注] PizzaShop的子类在createPizza()方法中，处理对象的实例化
+
+## Slide 25
+<number>
+声明一个工厂方法
+工厂方法用来处理对象的创建，并将这样的行为封装在子类中。这样，客户程序中关于超类的代码就和子类对象创建代码解耦了。
+abstract Product factoryMethod(String type);
+工厂方法是抽象的，所以依赖子类来处理对象的创建。
+
+## Slide 26
+<number>
+声明一个工厂方法
+工厂方法用来处理对象的创建，并将这样的行为封装在子类中。这样，客户程序中关于超类的代码就和子类对象创建代码解耦了。
+abstract Product factoryMethod(String type);
+工厂方法必须返回一个产品。超类中定义的方法，通常使用到工厂方法的返回值。
+
+## Slide 27
+<number>
+声明一个工厂方法
+工厂方法用来处理对象的创建，并将这样的行为封装在子类中。这样，客户程序中关于超类的代码就和子类对象创建代码解耦了。
+abstract Product factoryMethod(String type);
+工厂方法将客户（也就是超类中的代码，例如orderPizza()）和实际创建具体产品的代码分隔开来。
+
+## Slide 28
+<number>
+声明一个工厂方法
+工厂方法用来处理对象的创建，并将这样的行为封装在子类中。这样，客户程序中关于超类的代码就和子类对象创建代码解耦了。
+abstract Product factoryMethod(String type);
+工厂方法可能需要参数（也可能不需要）来指定所要的产品。
+
+## Slide 29
+<number>
+认识工厂方法
+工厂方法模式（Factory Method Pattern）通过让子类决定该创建的对象是什么，来达到将对象创建的过程封装的目的。
+创建者（Creator）类
+能够产生产品的类称为具体创建者
+抽象创建者类。定义了一个抽象的工厂方法，让子类实现此方法制造产品。
+通常会包含依赖于抽象产品的代码，而这些抽象产品由子类制造。创建者不需要知道在制造哪种具体产品。
+工厂方法，用来制造产品
+[备注] 4.定义工厂方法模式
+  （1）工厂方法模式定义了一个创建对象的接口，但由子类决定要实例化的类是哪一个。工厂方法让类把实例化推迟到子类
+
+## Slide 30
+<number>
+认识工厂方法
+工厂方法模式（Factory Method Pattern）通过让子类决定该创建的对象是什么，来达到将对象创建的过程封装的目的。
+产品类
+工厂生产产品。
+具体产品
+
+## Slide 31
+<number>
+工厂方法模式优点
+（1）做到了解耦--orderPizza()是在PizzaShop中定义的，但是在使用createPizza()创建的pizza对象类执行prepare、bake、cut、box方法时并不知道具体的pizza对象是哪种类型。pizza对象的具体类型仅由具体的pizza店决定。
+
+  （2）简单工厂是有一个专职对象负责所有具体类的实例化，而工厂方法则是由一群子类来负责实例化。
+
+  （3）工厂方法将生产知识封装进各个创建者
+
+## Slide 32
+<number>
+工厂方法模式结构图
+
+## Slide 33
+【例1】用工厂方法模式设计畜牧场
+分析：有很多种类的畜牧场，如养马场用于养马，养牛场用于养牛。
+该实例用工厂方法模式比较适合，右边是其结构图：
+[备注] 人民邮电出版社(www.ptpress.com.cn 和 www.ptpedu.com.cn)、电话：010-81055256、电子邮箱：cxz973@qq.com
+
+## Slide 34
+【例1】用工厂方法模式设计畜牧场
+模式的扩展
+   当需要生成的产品不多且不会增加，一个具体工厂类就可以完成任务时，可删除抽象工厂类。这时工厂方法模式将退化到简单工厂模式，其结构图如右：
+[备注] 人民邮电出版社(www.ptpress.com.cn 和 www.ptpedu.com.cn)、电话：010-81055256、电子邮箱：cxz973@qq.com
+
+## Slide 35
+练习2. 工厂方法
+某系统日志记录器要求支持多种日志记录方式，如文件日志记录（FileLog）、数据库日志记录（DatabaseLog）等，且用户可以根据要求动态选择日志记录方式，现使用工厂方法模式设计类图。
+<number>
+
+## Slide 36
+设计模式
+<number>
+Factory Method
+Abstract Factory (教材7.4.2)
+Singleton
+Composite
+Proxy
+Iterator
+Observer
+
+## Slide 37
+抽象工厂模式（Abstract Factory）模式
+在前面介绍的工厂方法模式只考虑生产同等级的产品，但是在现实生活中许多工厂是综合型的工厂，能生产多等级（种类）的产品，如
+
+    农场里既养动物又种植物
+    电器厂既生产电视机又生产洗衣机
+    大学既有软件专业又有生物专业
+[备注] 人民邮电出版社(www.ptpress.com.cn 和 www.ptpedu.com.cn)、电话：010-81055256、电子邮箱：cxz973@qq.com
+
+## Slide 38
+抽象工厂模式（Abstract Factory）模式
+抽象工厂模式将考虑多等级产品的生产，我们将同一个具体工厂所生产的位于不同等级的一组产品称为一个产品族
+
+## Slide 39
+抽象工厂模式结构图
+<number>
+
+## Slide 40
+<number>
+抽象工厂与工厂方法
+结构相似
+ 不同的是：产品的种类不止一个，所以创建产品的方法也不止一个。
+
+## Slide 41
+抽象工厂案例
+中国企业需要一项简单的财务计算：每月月底，财务人员要计算员工的工资。
+员工的工资 = (基本工资 + 奖金 - 个人所得税)。这是一个放之四海皆准的运算法则。
+为了简化系统，我们假设员工基本工资总是4000美金。
+中国企业奖金和个人所得税的计算规则是:     
+           奖金 = 基本工资(4000) * 10%
+        个人所得税 = (基本工资 + 奖金) * 40%
+我们现在要为此构建一个软件系统（代号叫Softo），满足中国企业的需求。
+<number>
+
+## Slide 42
+分析：
+主要业务：计算  奖金 、个人所得税
+工资的计算是通过计算奖金和个人所得税获得。
+建模
+<number>
+
+## Slide 43
+<number>
+
+## Slide 44
+<number>
+
+## Slide 45
+<number>
+
+## Slide 46
+市场拓展：
+希望把该系统在美国也能使用
+美国企业的工资计算同样是: 
+    员工的工资 = 基本工资 + 奖金 - 个人所得税。 
+ 奖金 = 基本工资*15%
+ 个人所得税 = 基本工资*5%+奖金*25%
+<number>
+
+## Slide 47
+分析：
+主要业务：计算 奖金 、个人所得税
+工资的计算是通过计算奖金和个人所得税获得。
+建模
+<number>
+
+## Slide 48
+<number>
+
+## Slide 49
+<number>
+AmericanTax
+AmericanBonus
+0.15
+Constant.BASE_SALARY*0.05+Constant.
+BASE_SALARY*0.15*0.25
+
+## Slide 50
+<number>
+AmericanTax
+AmericanTax
+AmericanBonus
+AmericanBonus
+美国
+
+## Slide 51
+被中国大企业收购
+建模
+<number>
+[备注] 让我们回顾一下该系统的发展历程：
+最初，我们只考虑将Softo系统运行于中国企业。但随着MaxDO公司业务向海外拓展， MaxDO需要将该系统移植给美国使用。
+移植时，MaxDO不得不抛弃中国企业的业务规则类ChineseTax和ChineseBonus， 然后为美国企业新建两个业务规则类: AmericanTax,AmericanBonus。最后修改了业务规则调用Calculator类。
+建模：通过保留中国企业和美国企业的业务规则模型，如果该系统在美国企业和中国企业之间切换时，我们仅仅需要修改Caculator类即可。
+
+## Slide 52
+问题：
+当系统在客户在美国和中国企业间切换时，仍然需要修改Caculator代码。
+解决方法：
+开闭原则 ：封闭对原来代码的修改，开放对原来代码的扩展
+              --抽象约束，封装变化
+<number>
+
+## Slide 53
+修改模型为：
+<number>
+[备注] 我们发现不论是中国企业还是美国企业，他们的业务运规则都采用同样的计算接口。 于是很自然地想到建立两个业务接口类Tax，Bonus，然后让AmericanTax、AmericanBonus和ChineseTax、ChineseBonus分别实现这两个接口， 据此修正后的模型如下：
+
+## Slide 54
+<number>
+
+## Slide 55
+问题：
+客户在美国和中国企业间切换时Caculator代码仍然需要修改 
+解决方法：
+工厂方法：增加一个简单工厂，用于创建客户
+<number>
+
+## Slide 56
+<number>
+
+## Slide 57
+<number>
+
+## Slide 58
+<number>
+AmericanTax
+AmericanBonus
+
+## Slide 59
+前面的解决方案带来了一个副作用 :
+系统不但增加了新的类Factory，而且当系统移植时，移植工作仅仅是转移到Factory类上，还是要修改系统的源码 
+ 新的解决方案:
+增加一个抽象工厂类AbstractFactory，增加一个静态方法，该方法根据一个配置文件(App.config或者Web.config) 一个项(比如factoryName)动态地判断应该实例化哪个工厂类。这样，我们就把移植工作转移到了对配置文件的修改。
+<number>
+
+## Slide 60
+<number>
+修改后的模型
+
+## Slide 61
+<number>
+
+## Slide 62
+<number>
+
+## Slide 63
+<number>
+
+## Slide 64
+<number>
+
+## Slide 65
+<number>
+
+## Slide 66
+<number>
+
+## Slide 67
+<number>
+
+## Slide 68
+<number>
+[备注] 采用上面的解决方案，当系统在美国企业和中国企业之间切换时，我们需要做什么移植工作？
+答案是: 我们仅仅需要修改配置文件，将factoryName的值改为American。
+修改配置文件的工作很简单，只要写一篇幅配置文档说明书提供给移植该系统的团队(比如Hippo公司) 就可以方便地切换使该系统运行在美国或中国企业。
+
+## Slide 69
+思考
+现在日本NEC公司决定购买该系统，NEC公司的工资的运算规则遵守的是日本的法律。如果采用上面的系统构架，这个移植我们要做哪些工作呢?
+      1. 增加新的业务规则类JapaneseTax,JapaneseBonus分别实现Tax和Bonus接口。
+      2. 修改AbstractFactory的getInstance方法，增加else if(factoryName.equals("Japanese")){....
+<number>
+
+## Slide 70
+问题
+我们仍然修要修改系统中原来的类(AbstractFactory)。
+前面提到过该系统的移植工作，我们可能转包给一个叫***的软件公司。 为了维护版权，未将该系统的源码提供给***公司，那么***公司根本无法修改AbstractFactory，所以系统移植其实无从谈起，或者说系统移植总要开发人员亲自参与。
+解决方法：
+        将抽象工厂类中的条件判断语句，用反射机制代替
+<number>
+
+## Slide 71
+【例2】用抽象工厂模式设计农场
+分析：农场中除了像畜牧场一样可以养动物，还可以培养植物，如养马、养牛、种菜、种水果等，所以本实例比前面介绍的畜牧场类复杂，必须用抽象工厂模式来实现：
+
+## Slide 72
+补  充
+抽象工厂模式的扩展有一定的“开闭原则”倾斜性：
+   1）当增加一个新的产品族时只需增加一个新的具体工厂，不需要修改原代码，满足开闭原则。
+   2）当产品族中需要增加一个新种类的产品时，则所有的工厂类都需要进行修改，不满足开闭原则。
+  另一方面，当系统中只存在一个等级结构的产品时，抽象工厂模式将退化到工厂方法模式。
+
+## Slide 73
+抽象工厂模式通常适用以下场景： 
+  1）当需要创建的对象是一系列相互关联或相互依赖的产品族时，如：电器工厂中的电视机、洗衣机、空调等。
+  2）系统中有多个产品族，但每次只使用其中的某一族产品。如：有的粉丝只喜欢穿李宁牌的衣、裤和鞋。
+  3）系统中提供了产品的类库，且所有产品的接口相同，客户端不依赖产品实例的创建细节和内部结构。
+
+## Slide 74
+练习3. 抽象工厂
+某系统为了改进数据库操作的性能，自定义数据库连接对象Connection和语句对象Statement，可针对不同类型的数据库提供不同的连接对象和语句对象，如提供Oracle或MySQL专用连接类和语句类，而且用户可以通过配置文件等方式根据实际需要动态更换系统数据库。
+使用抽象工厂模式设计该系统
+<number>
+
+## Slide 75
+简单工厂
+[备注] 简单工厂 ： 用来生产同一等级结构中的任意产品。
+
+## Slide 76
+工厂方法
+<number>
+[备注] 工厂方法 ：用来生产同一等级结构中的固定产品。（支持增加任意产品）
+
+## Slide 77
+抽象工厂
+<number>
+[备注] 抽象工厂 ：用来生产不同产品族的全部产品。
+以上三种工厂 方法在等级结构和产品族这两个方向上的支持程度不同。所以要根据情况考虑应该使用哪种方法。
+
+## Slide 78
+简单工厂、工厂方法、抽象工厂
+简单工厂模式相当于是一个工厂中有各种产品，创建在一个类中，客户无需知道具体产品的名称，只需要知道产品类所对应的参数即可。但是工厂的职责过重，而且当类型过多时不利于系统的扩展维护。
+工厂方法模式相当于在简单工厂模式的基础上增加一个抽象工厂，在简单工厂模式下如果增加一个产品，要修改工厂类，不符合开闭原则。在工厂方法下，只需要增加具体工厂和具体产品即可。
+抽象工厂，类似于一个集团旗下生产的各种产品的工厂，这些产品是一个产品族。是在工厂方法下的扩展。
+<number>
