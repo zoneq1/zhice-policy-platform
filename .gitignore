@@ -3,13 +3,15 @@ dist/
 .vite/
 coverage/
 .env
+.env.*
+!.env.example
 *.log
 .tmp/
 .pnpm-store/
 .idea/
 .vscode/
-apps/api/data/
-apps/api/test-data/
+*.iml
+apps/server/target/
 test-results/
 playwright-report/
 .DS_Store
