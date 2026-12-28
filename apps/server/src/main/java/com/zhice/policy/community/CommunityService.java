@@ -8,6 +8,7 @@ import com.zhice.policy.entity.Notification;
 import com.zhice.policy.mapper.NotificationMapper;
 import com.zhice.policy.mapper.ReadMapper;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -71,9 +72,12 @@ public class CommunityService {
 
   public Map<String, Object> auditLogs() {
     List<Map<String, Object>> items = new ArrayList<>();
+    Map<String, Map<String, Object>> transcripts = new HashMap<>();
     for (Map<String, Object> row : readMapper.auditLogs(50)) {
       Map<String, Object> item = new LinkedHashMap<>(row);
-      item.put("detail", parseDetail(row.get("detail")));
+      Map<String, Object> detail = parseDetail(row.get("detail"));
+      fillLegacyQaSnapshot(row, detail, transcripts);
+      item.put("detail", detail);
       items.add(item);
     }
     Map<String, Object> result = new LinkedHashMap<>();
@@ -81,12 +85,41 @@ public class CommunityService {
     return result;
   }
 
-  private Object parseDetail(Object raw) {
-    if (raw == null) return Map.of();
+  /**
+   * 旧版本审计只保存问答元数据。读取时为这些记录补齐当时会话的提问和回答，
+   * 让管理员看到的仍是可读的问答详情；新写入的问答事件已自带完整快照，不依赖会话是否还在。
+   */
+  private void fillLegacyQaSnapshot(Map<String, Object> row, Map<String, Object> detail,
+                                    Map<String, Map<String, Object>> transcripts) {
+    String action = String.valueOf(row.get("action"));
+    Object entityId = row.get("entityId");
+    if (!action.startsWith("qa.") || entityId == null) return;
+    if (!(detail.get("question") instanceof String)) {
+      Map<String, Object> transcript = transcripts.computeIfAbsent(String.valueOf(entityId),
+          id -> readMapper.findConversationSnapshot(id));
+      if (transcript != null) {
+        Object question = transcript.get("question");
+        if (question != null) detail.put("question", question);
+        if (("qa.answered".equals(action) || "qa.cached".equals(action)) && transcript.get("answer") != null) {
+          detail.put("answer", transcript.get("answer"));
+        }
+        if (transcript.get("studentName") != null) detail.put("studentName", transcript.get("studentName"));
+        detail.put("legacySnapshot", true);
+      }
+    }
+    if (detail.get("sources") == null && detail.get("citations") instanceof List<?> citations) {
+      List<String> sectionIds = citations.stream()
+          .filter(String.class::isInstance).map(String.class::cast).toList();
+      if (!sectionIds.isEmpty()) detail.put("sources", readMapper.findSectionSources(sectionIds));
+    }
+  }
+
+  private Map<String, Object> parseDetail(Object raw) {
+    if (raw == null) return new LinkedHashMap<>();
     try {
-      return objectMapper.readValue(String.valueOf(raw), Object.class);
+      return objectMapper.readValue(String.valueOf(raw), Map.class);
     } catch (Exception ex) {
-      return Map.of();
+      return new LinkedHashMap<>();
     }
   }
 }

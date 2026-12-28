@@ -9,7 +9,6 @@ import { DashboardPage } from './pages/DashboardPage';
 import { AssistantPage } from './pages/AssistantPage';
 import { LibraryPage } from './pages/LibraryPage';
 import { DocumentPage } from './pages/DocumentPage';
-import { ArchitecturePage } from './pages/ArchitecturePage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { AdminPage } from './pages/AdminPage';
 import { EditorPage } from './pages/EditorPage';
@@ -74,7 +73,6 @@ export default function App() {
           <Route path="/assistant" element={<AssistantPage />} />
           <Route path="/library" element={<LibraryPage />} />
           <Route path="/library/:id" element={<DocumentPage />} />
-          <Route path="/architecture" element={<ArchitecturePage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
 
           <Route element={<RequireAdmin />}>

@@ -176,6 +176,30 @@ public interface ReadMapper {
   List<String> citationRows();
 
   @Select("""
+      SELECT u.name AS studentName, c.title,
+             (SELECT m.content FROM messages m
+               WHERE m.conversation_id = c.id AND m.role = 'user'
+               ORDER BY m.created_at ASC, m.seq ASC LIMIT 1) AS question,
+             (SELECT m.content FROM messages m
+               WHERE m.conversation_id = c.id AND m.role = 'assistant'
+               ORDER BY m.created_at DESC, m.seq DESC LIMIT 1) AS answer
+      FROM conversations c JOIN users u ON u.id = c.user_id
+      WHERE c.id = #{id}
+      """)
+  Map<String, Object> findConversationSnapshot(@Param("id") String id);
+
+  @Select("""
+      <script>
+      SELECT s.id AS sectionId, s.document_id AS documentId, d.title AS documentTitle,
+             s.title AS sectionTitle
+      FROM document_sections s JOIN documents d ON d.id = s.document_id
+      WHERE s.id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+      </script>
+      """)
+  List<Map<String, Object>> findSectionSources(@Param("ids") List<String> ids);
+
+  @Select("""
       SELECT a.id, a.actor_id AS actorId, COALESCE(u.name, '系统') AS actorName, a.action,
              a.entity_type AS entityType, a.entity_id AS entityId, a.detail, a.created_at AS createdAt
       FROM audit_logs a LEFT JOIN users u ON u.id = a.actor_id

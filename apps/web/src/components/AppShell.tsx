@@ -9,7 +9,6 @@ import {
   LogOut,
   Menu,
   MessageSquareText,
-  Network,
   ShieldCheck,
   X,
 } from 'lucide-react';
@@ -30,8 +29,6 @@ const PRIMARY_NAV: NavItem[] = [
   { to: '/assistant', label: '智能问答', icon: MessageSquareText },
   { to: '/library', label: '制度库', icon: BookOpen },
 ];
-
-const SYSTEM_NAV: NavItem[] = [{ to: '/architecture', label: '设计模式', icon: Network }];
 
 function navTone({ isActive }: { isActive: boolean }): string {
   return `nav-link${isActive ? ' active' : ''}`;
@@ -78,7 +75,6 @@ export function AppShell() {
 
   const allNav = [
     ...PRIMARY_NAV,
-    ...SYSTEM_NAV,
     ...(user?.role === 'admin'
       ? [
           { to: '/admin', label: '制度管理', icon: FileText } as NavItem,
@@ -153,27 +149,6 @@ export function AppShell() {
             </>
           )}
 
-          <p className="nav-group-label">观察与连接</p>
-          <nav className="nav-group" aria-label="观察与连接">
-            {SYSTEM_NAV.map((item) => {
-              const Icon = item.icon;
-              return (
-                <NavLink key={item.to} to={item.to} className={navTone}>
-                  <Icon size={19} aria-hidden="true" />
-                  <span>{item.label}</span>
-                </NavLink>
-              );
-            })}
-            <NavLink to="/notifications" className={navTone}>
-              <Bell size={19} aria-hidden="true" />
-              <span>通知</span>
-              {unread > 0 && (
-                <span className="nav-count" aria-label={`${unread} 条未读通知`}>
-                  {unread > 99 ? '99+' : unread}
-                </span>
-              )}
-            </NavLink>
-          </nav>
         </div>
 
         <div className="sidebar-foot">
@@ -209,10 +184,10 @@ export function AppShell() {
           </div>
           <div className="topbar-right">
             {status && (
-              <NavLink to="/architecture" className={`engine-pill ${status.configured ? 'engine-llm' : ''}`}>
+              <span className={`engine-pill ${status.configured ? 'engine-llm' : ''}`}>
                 <Cpu size={14} aria-hidden="true" />
                 {status.configured ? `大模型 · ${status.model}` : '本地知识引擎'}
-              </NavLink>
+              </span>
             )}
             <NavLink to="/notifications" className="icon-button topbar-bell" aria-label={`通知${unread ? `，${unread} 条未读` : ''}`}>
               <Bell size={19} />

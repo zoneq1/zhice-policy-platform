@@ -1,0 +1,7 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="知策 · 一键启动前后端" type="CompoundRunConfigurationType">
+    <toRun name="知策后端 · ZhiceApplication" type="SpringBootApplicationConfigurationType" />
+    <toRun name="知策前端 · Vite 5173" type="js.build_tools.npm" />
+    <method v="2" />
+  </configuration>
+</component>

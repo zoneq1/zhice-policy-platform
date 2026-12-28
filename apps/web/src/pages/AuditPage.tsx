@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Archive,
   FileText,
@@ -57,6 +58,105 @@ function logSummary(log: AuditLog): string {
   if (typeof detail.reason === 'string') parts.push(detail.reason);
   if (typeof detail.retryAfterSeconds === 'number') parts.push(`${detail.retryAfterSeconds} 秒后可重试`);
   return parts.join(' · ') || log.entityType;
+}
+
+interface AuditSource {
+  sectionId: string;
+  documentId: string;
+  documentTitle: string;
+  sectionTitle: string;
+}
+
+function sourcesOf(detail: Record<string, unknown>): AuditSource[] {
+  if (!Array.isArray(detail.sources)) return [];
+  return detail.sources.flatMap((item) => {
+    if (!item || typeof item !== 'object') return [];
+    const source = item as Record<string, unknown>;
+    if (
+      typeof source.sectionId !== 'string'
+      || typeof source.documentId !== 'string'
+      || typeof source.documentTitle !== 'string'
+      || typeof source.sectionTitle !== 'string'
+    ) {
+      return [];
+    }
+    return [{
+      sectionId: source.sectionId,
+      documentId: source.documentId,
+      documentTitle: source.documentTitle,
+      sectionTitle: source.sectionTitle,
+    }];
+  });
+}
+
+function AuditDetailBody({ log, meta }: { log: AuditLog; meta: ActionMeta }) {
+  const detail = detailOf(log);
+  const question = typeof detail.question === 'string' ? detail.question : '';
+  const answer = typeof detail.answer === 'string' ? detail.answer : '';
+  const sources = sourcesOf(detail);
+  const citationCount = Array.isArray(detail.citations) ? detail.citations.length : sources.length;
+  const facts: string[] = [];
+  if (typeof detail.provider === 'string') facts.push(`回答引擎：${detail.provider}`);
+  if (typeof detail.latencyMs === 'number') facts.push(`耗时：${detail.latencyMs} ms`);
+  if (detail.cached === true) facts.push('缓存命中');
+  if (detail.fallbackUsed === true) facts.push('已切换本地降级');
+  if (typeof detail.retryAfterSeconds === 'number') facts.push(`${detail.retryAfterSeconds} 秒后可重试`);
+  if (citationCount > 0) facts.push(`引用 ${citationCount} 处`);
+
+  return (
+    <div className="audit-detail-card">
+      {meta.group === 'qa' ? (
+        <>
+          {question ? (
+            <div className="audit-detail-block">
+              <span className="audit-detail-label">学生提问</span>
+              <p className="audit-question">{question}</p>
+            </div>
+          ) : (
+            <p className="audit-snapshot-note">这条早期记录没有保存问答内容，仅保留执行信息。</p>
+          )}
+          {answer && (
+            <div className="audit-detail-block">
+              <span className="audit-detail-label">回答内容</span>
+              <p className="audit-answer">{answer}</p>
+            </div>
+          )}
+          {sources.length > 0 && (
+            <div className="audit-detail-block">
+              <span className="audit-detail-label">引用来源</span>
+              <div className="audit-sources">
+                {sources.map((source) => (
+                  <Link
+                    key={source.sectionId}
+                    className="audit-source"
+                    to={`/library/${source.documentId}?section=${source.sectionId}`}
+                  >
+                    <span>{source.documentTitle}</span>
+                    <em>{source.sectionTitle}</em>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+          {facts.length > 0 && <p className="audit-facts">{facts.join(' · ')}</p>}
+        </>
+      ) : (
+        <>
+          {typeof detail.title === 'string' && (
+            <p className="audit-event-title">
+              {detail.title}
+              {typeof detail.version === 'number' ? ` · v${detail.version}.0` : ''}
+            </p>
+          )}
+          {facts.length > 0 && <p className="audit-facts">{facts.join(' · ')}</p>}
+        </>
+      )}
+      <details className="audit-raw">
+        <summary>查看技术字段</summary>
+        <pre>{JSON.stringify({ id: log.id, entityType: log.entityType, entityId: log.entityId, detail: log.detail }, null, 2)}</pre>
+      </details>
+    </div>
+  );
 }
 
 export function AuditPage() {
@@ -118,7 +218,7 @@ export function AuditPage() {
           <p className="page-kicker">可追溯的操作记录</p>
           <h1>审计日志</h1>
           <p className="page-sub">
-            制度的变更与每一次问答调用都通过观察者写入审计流，并排除了用户原始问题，保护隐私。
+            制度的变更与每一次问答调用都通过观察者写入管理员审计流，展开即可查看学生提问、回答内容与引用来源。
           </p>
         </div>
         <button type="button" className="button button-outline button-sm" onClick={() => setReloadKey((value) => value + 1)}>
@@ -227,8 +327,8 @@ export function AuditPage() {
                     <code>{log.action}</code>
                   </p>
                   <details className="audit-detail">
-                    <summary>查看原始记录</summary>
-                    <pre>{JSON.stringify({ id: log.id, entityType: log.entityType, entityId: log.entityId, detail: log.detail }, null, 2)}</pre>
+                    <summary>{meta.group === 'qa' ? '查看问答详情' : '查看事件详情'}</summary>
+                    <AuditDetailBody log={log} meta={meta} />
                   </details>
                 </div>
                 <time className="audit-time" dateTime={log.createdAt} title={formatDate(log.createdAt, true)}>

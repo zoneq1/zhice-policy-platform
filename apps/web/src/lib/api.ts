@@ -1,5 +1,4 @@
 import type {
-  Architecture,
   AskEvent,
   AssistantStatus,
   AuditLog,
@@ -156,9 +155,6 @@ export const api = {
     readAllNotifications: () =>
       request<{ updated: number }>('/notifications/read-all', json('POST', {})),
     auditLogs: () => request<{ items: AuditLog[] }>('/audit-logs'),
-  },
-  system: {
-    architecture: () => request<Architecture>('/system/architecture'),
   },
 };
 

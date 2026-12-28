@@ -24,19 +24,19 @@
 | 制度库 | 分类、关键词搜索、主题筛选、Markdown 正文、目录定位、版本历史、原文引用跳转 |
 | 智能问答 | 流式回答、引用依据卡片、多轮会话列表、历史恢复、删除会话、有用/无用反馈及补充说明 |
 | 知识运营 | 新建/编辑、保存草稿、保存并发布、修订说明、下架、重新发布、永久删除 |
-| 可观测性 | 提问趋势、制度主题分布、满意度、运行指标、审计日志、站内通知 |
+| 可观测性 | 提问趋势、制度主题分布、满意度、运行指标、站内通知、管理员审计（可展开查看学生问答与引用来源） |
 | 大模型接入 | DeepSeek / OpenAI-compatible Chat Completions、SSE 流式输出、超时、失败自动降级、精确回答缓存 |
-| 课程展示 | `/architecture` 页面把六个模式、调用链、运行数据做成了可视化说明 |
+| 界面设计 | 首页只保留一个登录入口；学习、制度、问答与管理功能在登录后按角色呈现 |
 
 ### 界面截图
 
-| 工作台 | 智能问答 |
+| 首页 | 工作台 |
 | --- | --- |
-| ![工作台](docs/screenshots/dashboard-desktop.png) | ![问答](docs/screenshots/assistant-desktop.png) |
-| 制度库 | 设计模式 |
-| ![制度库](docs/screenshots/library-desktop.png) | ![设计模式](docs/screenshots/architecture-desktop.png) |
-| 管理端 | 移动端设计模式页 |
-| ![管理端](docs/screenshots/admin-desktop.png) | <img src="docs/screenshots/architecture-mobile.png" width="190" alt="移动端设计模式页" /> |
+| ![首页](docs/screenshots/home-desktop.png) | ![工作台](docs/screenshots/dashboard-desktop.png) |
+| 智能问答 | 制度库 |
+| ![问答](docs/screenshots/assistant-desktop.png) | ![制度库](docs/screenshots/library-desktop.png) |
+| 管理端 | 移动端首页 |
+| ![管理端](docs/screenshots/admin-desktop.png) | <img src="docs/screenshots/home-mobile.png" width="190" alt="移动端首页" /> |
 
 更多截图见 `docs/screenshots/`。
 
@@ -55,6 +55,8 @@
 | 测试与工程 | JUnit 5 + MockMvc + Mockito + Maven Surefire；ESLint 9 + TypeScript strict + pnpm | 领域单元测试与控制器 HTTP 契约测试；前端独立 typecheck/lint/build；根脚本统一驱动两端 |
 
 > 运行需要 **JDK 21、Maven 3.9+、Node.js 22+、pnpm 11、MySQL 8.0+**。本项目的验证环境为 Java 21、Maven 3.9.4、MySQL 8.0.34。
+>
+> 当前机器的 Node.js 自带 Corepack。若 PATH 中找不到 pnpm，下面的命令使用 corepack pnpm 即可；系统已安装 pnpm 时可以简写为 pnpm。
 
 ## 快速开始
 
@@ -75,24 +77,35 @@ FLUSH PRIVILEGES;
 ### 2. 安装依赖并启动
 
 ```powershell
-pnpm install
+corepack pnpm install
 
 # 后端（Java）http://127.0.0.1:3000/api
 # 前端（Vite）http://127.0.0.1:5173
-pnpm dev
+corepack pnpm dev
 ```
 
-打开 <http://127.0.0.1:5173>。前端把 `/api` 代理到 `http://127.0.0.1:3000`。也可以分开启动：`pnpm dev:server` / `pnpm dev:web`。
+打开 <http://127.0.0.1:5173>。前端把 `/api` 代理到 `http://127.0.0.1:3000`。也可以分开启动：`corepack pnpm dev:server` / `corepack pnpm dev:web`。
 
 生产构建与本地预览：
 
 ```powershell
-pnpm build
-pnpm start:all
+corepack pnpm build
+corepack pnpm start:all
 # 前端 http://127.0.0.1:4173, API http://127.0.0.1:3000
 ```
 
 也可以直接运行后端 jar：`java -jar apps/server/target/zhice-policy-server-1.0.0.jar`。
+
+### 3. 在 IntelliJ IDEA 中一键启动（已配置）
+
+用 IDEA 打开项目根目录并等待 Maven 加载完成。在右上角运行配置下拉框中选择 **「知策 · 一键启动前后端」**，然后点击运行（或直接按 `Shift+F10`）。这个 Compound 配置会并行启动：
+
+- `知策后端 · ZhiceApplication`：Spring Boot API（3000，日志中会出现 `Tomcat started on port 3000`）。
+- `知策前端 · Vite 5173`：Vite 开发服务器（5173，浏览器打开 <http://127.0.0.1:5173>）。
+
+前置条件仍是 MySQL 已启动。共享配置位于 `.idea/runConfigurations/`；本机当前选中的配置记录在 `.idea/workspace.xml` 中。若 IDEA 提示找不到 Maven 模块，在 Maven 工具窗口点刷新即可。
+
+> 注意：不要只点 `ZhiceApplication.java` 代码左侧行号旁的绿色三角；它单独运行 `main`，只会启动后端。需要一键启动两端时，请使用右上角的「知策 · 一键启动前后端」配置，或根目录的 `corepack pnpm dev`。
 
 ### 演示账号
 
@@ -114,7 +127,7 @@ pnpm start:all
 
 ```powershell
 mysql -h 127.0.0.1 -u zhice -pzhice_dev_2026 -e "DROP DATABASE zhice; CREATE DATABASE zhice CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;"
-pnpm dev:server
+corepack pnpm dev:server
 ```
 
 > 该命令会清空库中的所有数据。需要保留的数据请先备份。若想关闭演示种子，可设置 `SEED_DEMO=false`（空库启动）。
@@ -129,7 +142,7 @@ Spring Boot 读取的是**环境变量**（不是自动读取 `.env` 文件）�
 $env:LLM_API_KEY = 'sk-your-key'
 $env:LLM_BASE_URL = 'https://api.deepseek.com'
 $env:LLM_MODEL = 'deepseek-chat'
-pnpm dev:server
+corepack pnpm dev:server
 ```
 
 常用配置如下：
@@ -206,7 +219,7 @@ zhice-policy-platform/
 │  │  └─ src/test/java/          JUnit 5 单元测试（章节模型、本地摘录、缓存、限流、代理）
 │  └─ web/                       React SPA
 │     └─ src/
-│        ├─ pages/               13 个页面组件（登录、工作台、问答、制度、管理、审计…）
+│        ├─ pages/               12 个页面组件（登录、工作台、问答、制度、管理、审计…）
 │        ├─ components/          AppShell、模态框、Markdown、反馈态
 │        ├─ context/             AuthContext、ToastContext
 │        └─ lib/                 API 客户端与类型
@@ -220,22 +233,22 @@ zhice-policy-platform/
 ## 常用脚本
 
 ```powershell
-pnpm dev           # 同时启动 Spring Boot 与 Vite（需要 MySQL 已启动）
-pnpm dev:server    # 只启动后端（mvn spring-boot:run）
-pnpm dev:web       # 只启动 Vite（5173）
-pnpm build         # Maven 打包 jar（跳过测试）+ 前端生产构建
-pnpm start:all     # 预览构建后的后端 jar + 前端（4173）
-pnpm test          # 后端 JUnit 单元测试（mvn test）
-pnpm typecheck     # 前端严格 TypeScript 检查
-pnpm lint          # 前端 ESLint 检查
+corepack pnpm dev           # 同时启动 Spring Boot 与 Vite（需要 MySQL 已启动）
+corepack pnpm dev:server    # 只启动后端（mvn spring-boot:run）
+corepack pnpm dev:web       # 只启动 Vite（5173）
+corepack pnpm build         # Maven 打包 jar（跳过测试）+ 前端生产构建
+corepack pnpm start:all     # 预览构建后的后端 jar + 前端（4173）
+corepack pnpm test          # 后端 JUnit 单元测试（mvn test）
+corepack pnpm typecheck     # 前端严格 TypeScript 检查
+corepack pnpm lint          # 前端 ESLint 检查
 ```
 
 也可以进入 `apps/server` 单独执行 `mvn clean test`、`mvn spring-boot:run` 或 `mvn -DskipTests package`。
 
 ### 自动化测试与验证
 
-- 后端测试：`apps/server/src/test/java/com/zhice/policy/domain/SectionModelTest.java`（4 项：组合树统一接口、字数、纯段落、先序迭代器与越界保护）、`.../assistant/AnsweringCoreTest.java`（6 项：本地摘录与无依据拒答、Caffeine 缓存存活/清除、Bucket4j 令牌桶限流、代理缓存回放、主网关失败自动降级）和 `.../api/ApiContractMockMvcTest.java`（5 项 MockMvc HTTP 契约：登录 200、注册 201、字段校验 400、错误凭证 401、健康检查 200）。执行 `pnpm test`，当前结果 **15 个测试全部通过**。
-- 前端检查：`pnpm typecheck`、`pnpm lint`、`pnpm build` 均通过。
+- 后端测试：`apps/server/src/test/java/com/zhice/policy/domain/SectionModelTest.java`（4 项：组合树统一接口、字数、纯段落、先序迭代器与越界保护）、`.../assistant/AnsweringCoreTest.java`（6 项：本地摘录与无依据拒答、Caffeine 缓存存活/清除、Bucket4j 令牌桶限流、代理缓存回放、主网关失败自动降级）和 `.../api/ApiContractMockMvcTest.java`（5 项 MockMvc HTTP 契约：登录 200、注册 201、字段校验 400、错误凭证 401、健康检查 200）。执行 `corepack pnpm test`，当前结果 **15 个测试全部通过**。
+- 前端检查：`corepack pnpm typecheck`、`corepack pnpm lint`、`corepack pnpm build` 均通过。
 - 接口验收：对真实启动的 Java API + MySQL 执行了 36 项 HTTP 验收（登录/注册、权限隔离、分类与制度 CRUD、草稿/发布/修订/下架、通知、审计、工作台、SSE、缓存、反馈），全部通过。
 - 浏览器验收：使用真实浏览器检查学生登录、工作台、制度阅读、智能问答及引用跳转、管理员制度管理、移动端布局与关键页面截图。
 - 在线大模型调用尚未用真实付费 Key 验证；本地抽取模式、SSE、缓存、限流与“主网关失败→本地降级”已由单元/接口验收覆盖。

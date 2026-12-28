@@ -8,8 +8,10 @@ coverage/
 *.log
 .tmp/
 .pnpm-store/
-.idea/
 .vscode/
+.idea/*
+!.idea/runConfigurations/
+!.idea/runConfigurations/*.xml
 *.iml
 apps/server/target/
 test-results/

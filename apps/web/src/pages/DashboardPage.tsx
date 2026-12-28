@@ -62,7 +62,7 @@ export function DashboardPage() {
   const categoryMax = Math.max(...overview.categoryDistribution.map((item) => item.count), 1);
   const recentConversations = conversations.slice(0, 3);
   const satisfactionText =
-    overview.satisfaction.rate === null ? '—' : `${Math.round(overview.satisfaction.rate * 100)}%`;
+    overview.satisfaction.rate === null ? '—' : `${Math.round(overview.satisfaction.rate)}%`;
 
   const stats = [
     {

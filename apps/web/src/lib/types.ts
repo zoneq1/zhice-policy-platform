@@ -155,6 +155,7 @@ export interface DashboardOverview {
     conversations: number;
     todayQuestions: number;
   };
+  /** rate 是 API 返回的 0–100 整数百分比，null 表示还没有反馈。 */
   satisfaction: { up: number; down: number; rate: number | null };
   trend: { date: string; label: string; questions: number }[];
   categoryDistribution: { name: string; accent: string; count: number }[];
@@ -187,31 +188,4 @@ export interface AuditLog {
   entityId: string | null;
   detail: unknown;
   createdAt: string;
-}
-
-export interface DesignPattern {
-  id: string;
-  name: string;
-  tagline: string;
-  problem: string;
-  solution: string;
-  where: string;
-  files: string[];
-  evidence: string;
-}
-
-export interface Architecture {
-  tagline: string;
-  stack: Record<string, string>;
-  runtime: {
-    configInstanceId: string;
-    nodeEnv: string;
-    llmConfigured: boolean;
-    model: string;
-    cache: CacheStats;
-    rateLimiter: { limitPerMinute: number; activeBuckets: number };
-    searchIndex: { documents: number; sections: number; terms: number; lastIndexedAt: string };
-    events: EventStats;
-  };
-  patterns: DesignPattern[];
 }

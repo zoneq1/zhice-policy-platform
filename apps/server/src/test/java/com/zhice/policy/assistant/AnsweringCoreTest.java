@@ -27,6 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 class AnsweringCoreTest {
   private static final SearchHit HIT = new SearchHit(
@@ -102,6 +103,10 @@ class AnsweringCoreTest {
     assertTrue(deltaText(first).equals(deltaText(second)));
     assertTrue(second.stream().anyMatch(chunk -> "meta".equals(chunk.type()) && chunk.cached()));
     verify(auditLogs, atLeastOnce()).insert(any(AuditLog.class));
+    ArgumentCaptor<AuditLog> captured = ArgumentCaptor.forClass(AuditLog.class);
+    verify(auditLogs, atLeastOnce()).insert(captured.capture());
+    assertTrue(captured.getAllValues().stream().anyMatch(entry ->
+        entry.getDetail().contains(REQUEST.question()) && entry.getDetail().contains("online-model回答")));
   }
 
   @Test

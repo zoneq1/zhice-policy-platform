@@ -53,7 +53,7 @@ public class GuardedAnswerGatewayProxy implements AnswerGateway {
   public void stream(AnswerRequest request, Consumer<GatewayChunk> emit) throws Exception {
     RateLimiterService.Decision quota = limiter.consume(request.userId());
     if (!quota.allowed()) {
-      Map<String, Object> detail = new LinkedHashMap<>();
+      Map<String, Object> detail = qaDetail(request);
       detail.put("retryAfterSeconds", quota.retryAfterSeconds());
       audit("qa.rate_limited", detail);
       throw new ApiException(429, "提问太频繁了，请在 " + quota.retryAfterSeconds() + " 秒后再试");
@@ -64,8 +64,10 @@ public class GuardedAnswerGatewayProxy implements AnswerGateway {
       for (int index = 0; index < cached.length(); index += 18) {
         emit.accept(GatewayChunk.delta(cached.substring(index, Math.min(cached.length(), index + 18))));
       }
-      Map<String, Object> detail = new LinkedHashMap<>();
+      Map<String, Object> detail = qaDetail(request);
       detail.put("provider", real.name());
+      detail.put("answer", cached);
+      detail.put("cached", true);
       audit("qa.cached", detail);
       return;
     }
@@ -107,7 +109,7 @@ public class GuardedAnswerGatewayProxy implements AnswerGateway {
       }
       if (!text.toString().trim().isEmpty()) cache.set(request.cacheKey(), text.toString());
     } catch (Exception error) {
-      Map<String, Object> detail = new LinkedHashMap<>();
+      Map<String, Object> detail = qaDetail(request);
       detail.put("provider", usedProvider);
       detail.put("latencyMs", System.currentTimeMillis() - startedAt);
       String message = String.valueOf(error);
@@ -116,16 +118,37 @@ public class GuardedAnswerGatewayProxy implements AnswerGateway {
       throw error;
     } finally {
       if (succeeded) {
-        Map<String, Object> detail = new LinkedHashMap<>();
+        Map<String, Object> detail = qaDetail(request);
         detail.put("provider", usedProvider);
         detail.put("fallbackUsed", fallbackUsed);
         detail.put("latencyMs", System.currentTimeMillis() - startedAt);
+        detail.put("answer", text.toString());
         List<String> cited = new ArrayList<>();
         for (var hit : request.citations()) cited.add(hit.sectionId());
         detail.put("citations", cited);
         audit("qa.answered", detail);
       }
     }
+  }
+
+  /**
+   * 管理员审计需要能看懂“谁问了什么、系统回答了什么”。问答快照只保存在审计详情中，
+   * 通过管理员接口返回，不进入应用日志；来源同时写入可读的文档和章节信息。
+   */
+  private Map<String, Object> qaDetail(AnswerRequest request) {
+    Map<String, Object> detail = new LinkedHashMap<>();
+    detail.put("question", request.question());
+    List<Map<String, Object>> sources = new ArrayList<>();
+    for (var hit : request.citations()) {
+      Map<String, Object> source = new LinkedHashMap<>();
+      source.put("sectionId", hit.sectionId());
+      source.put("documentId", hit.documentId());
+      source.put("documentTitle", hit.documentTitle());
+      source.put("sectionTitle", hit.sectionTitle());
+      sources.add(source);
+    }
+    detail.put("sources", sources);
+    return detail;
   }
 
   private void audit(String action, Map<String, Object> detail) {
